@@ -81,7 +81,6 @@ This document serves as a knowledge base for autonomous agents operating within 
 
 - **Documentation:** `README.md`, `USER_GUIDE.md`, `PRIVACY.md`.
 - **Issue Tracker:** GitHub Repository Issues.
-- **Community:** www.discord.com/user/aj222845
 
 ## 10. Ethical Guidelines
 
