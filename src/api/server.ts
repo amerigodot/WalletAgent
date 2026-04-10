@@ -3,6 +3,8 @@ import cors from 'cors';
 import { WalletService } from '../services/wallet';
 import { TransactionService } from '../services/transaction';
 import { AuditService } from '../database/audit';
+import { ZKProver, ZKVerifier } from '../lib/zk';
+import { parseEther } from 'viem';
 
 export class AgentServer {
   private app;
@@ -10,6 +12,8 @@ export class AgentServer {
   private walletService: WalletService;
   private transactionService: TransactionService;
   private auditService: AuditService;
+  private zkProver: ZKProver;
+  private zkVerifier: ZKVerifier;
   private walletPassword = '';
 
   constructor() {
@@ -26,6 +30,8 @@ export class AgentServer {
     this.walletService = new WalletService();
     this.auditService = new AuditService();
     this.transactionService = new TransactionService(this.walletService, this.auditService);
+    this.zkProver = new ZKProver();
+    this.zkVerifier = new ZKVerifier();
 
     this.setupRoutes();
   }
@@ -40,13 +46,19 @@ export class AgentServer {
       res.json({
         status: 'running',
         service: 'Agent Wallet Interface',
-        version: '1.0.0',
+        version: '2.0.0',
         endpoints: [
           'GET /agent/address',
           'GET /agent/balance',
           'POST /agent/transfer',
           'POST /agent/wrap',
           'POST /agent/unwrap',
+          'GET /agent/audit',
+          'POST /agent/prove-wealth',
+          'POST /agent/verify-wealth',
+          'GET /agent/policies',
+          'POST /agent/policies',
+          'POST /agent/simulate',
         ],
       });
     });
@@ -110,6 +122,115 @@ export class AgentServer {
         if (!this.walletPassword) throw new Error('Wallet locked');
         const logs = this.auditService.getRecentLogs(50);
         res.json({ logs });
+      } catch (error: any) {
+        res.status(500).json({ error: error.message });
+      }
+    });
+
+    // ==========================================
+    // Archetype A: ZK + Policy API Extensions
+    // ==========================================
+
+    // POST /agent/prove-wealth — Generate a ZK proof of minimum wealth
+    this.app.post('/agent/prove-wealth', async (req: Request, res: Response) => {
+      try {
+        if (!this.walletPassword) throw new Error('Wallet locked');
+
+        const { threshold, salt } = req.body;
+        if (!threshold) throw new Error('Missing parameter: threshold');
+
+        // Get the agent's current balance
+        const balanceETH = await this.walletService.getBalance(this.walletPassword);
+        const balanceWei = parseEther(balanceETH).toString();
+        const thresholdWei = parseEther(threshold).toString();
+
+        // Generate a private key for nullifier (derived from wallet context)
+        const crypto = await import('crypto');
+        const privateKey = crypto.createHash('sha256')
+          .update(`${this.walletPassword}:zk-nullifier`)
+          .digest('hex');
+
+        const proofPackage = this.zkProver.proveMinimumWealth(
+          balanceWei,
+          thresholdWei,
+          privateKey,
+          salt,
+        );
+
+        this.auditService.log('ZK_PROOF_GENERATED', 'SUCCESS', {
+          threshold,
+          nullifierHash: proofPackage.publicSignals.nullifierHash,
+        });
+
+        res.json({
+          proof: proofPackage,
+          nullifier: proofPackage.publicSignals.nullifierHash,
+        });
+      } catch (error: any) {
+        this.auditService.log('ZK_PROOF_GENERATED', 'FAILED', {
+          error: error.message,
+        });
+        res.status(500).json({ error: error.message });
+      }
+    });
+
+    // POST /agent/verify-wealth — Verify a wealth proof
+    this.app.post('/agent/verify-wealth', (req: Request, res: Response) => {
+      try {
+        const { proofPackage } = req.body;
+        if (!proofPackage) throw new Error('Missing parameter: proofPackage');
+
+        const result = this.zkVerifier.verifyFromJSON(proofPackage);
+
+        this.auditService.log('ZK_PROOF_VERIFIED', result.valid ? 'SUCCESS' : 'FAILED', {
+          valid: result.valid,
+          threshold: result.signals.threshold,
+          nullifierHash: result.signals.nullifierHash,
+        });
+
+        res.json({ valid: result.valid, signals: result.signals });
+      } catch (error: any) {
+        this.auditService.log('ZK_PROOF_VERIFIED', 'FAILED', {
+          error: error.message,
+        });
+        res.status(500).json({ error: error.message });
+      }
+    });
+
+    // GET /agent/policies — Get active policies
+    this.app.get('/agent/policies', (req: Request, res: Response) => {
+      try {
+        const policies = this.transactionService.getPolicyEngine().getPolicies();
+        res.json({ policies });
+      } catch (error: any) {
+        res.status(500).json({ error: error.message });
+      }
+    });
+
+    // POST /agent/policies — Update policies
+    this.app.post('/agent/policies', (req: Request, res: Response) => {
+      try {
+        const { policies } = req.body;
+        if (!policies || !Array.isArray(policies)) {
+          throw new Error('Missing parameter: policies (array)');
+        }
+
+        this.transactionService.getPolicyEngine().updatePolicies(policies);
+        const updated = this.transactionService.getPolicyEngine().getPolicies();
+        res.json({ updated: true, policies: updated });
+      } catch (error: any) {
+        res.status(500).json({ error: error.message });
+      }
+    });
+
+    // POST /agent/simulate — Simulate a transaction against policies
+    this.app.post('/agent/simulate', (req: Request, res: Response) => {
+      try {
+        const { to, amount } = req.body;
+        if (!to || !amount) throw new Error('Missing parameters: to, amount');
+
+        const decision = this.transactionService.simulateTransaction(to, amount);
+        res.json({ decision });
       } catch (error: any) {
         res.status(500).json({ error: error.message });
       }
