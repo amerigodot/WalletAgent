@@ -20,6 +20,9 @@ The primary goal is to provide a "Bank Account for Bots" that is:
 - **Programmatic Signing:** REST API for agents to transfer funds and interact with contracts.
 - **Audit System:** Integrated SQLite database (`agent_wallet.db`) tracking all lifecycle events.
 - **EVM-Compatible:** Built-in support for Base Sepolia and other EVM chains.
+- **Policy Engine:** Declarative policies (spend limits, allowlists, blocklists, time windows, gas caps) enforced before every transaction. See [ARCHETYPE_A.md](ARCHETYPE_A.md).
+- **ZK Proof-of-Wealth:** Groth16-based zero-knowledge proofs that demonstrate minimum balance without revealing the exact amount.
+- **Transaction Simulation:** Dry-run transactions against active policies before executing on-chain.
 
 ## 🛠 Tech Stack
 
@@ -61,7 +64,9 @@ The primary goal is to provide a "Bank Account for Bots" that is:
 
 ## 📚 Documentation
 
-For detailed instructions on setup, backup/restore, and usage, please refer to the **[User & Agent Guide](USER_GUIDE.md)**.
+- **[User & Agent Guide](USER_GUIDE.md)** — Setup, backup/restore, and usage instructions
+- **[Archetype A](ARCHETYPE_A.md)** — ZK proof-of-wealth, policy engine, and privacy model
+- **[ZK Circuit](circuits/README.md)** — Circom circuit documentation and compilation guide
 
 ## 📖 Usage
 
