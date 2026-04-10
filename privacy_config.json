@@ -1,5 +1,53 @@
 {
   "useTor": false,
   "anonymityLevel": "HIGH",
-  "dataRetention": "SESSION"
+  "dataRetention": "SESSION",
+
+  "credit_policy": {
+    "utilisation_warn_threshold": 0.30,
+    "utilisation_block_threshold": 0.50,
+    "concentration_limit_24h": 0.20,
+    "measurement_window": "end_of_epoch"
+  },
+
+  "equity_policy": {
+    "anti_dilution": "weighted_average",
+    "pro_rata_rights": true,
+    "dilution_target_per_round": 0.25,
+    "blocking_stake_threshold": 0.25,
+    "diluted_stake_threshold": 0.10
+  },
+
+  "scoring_policy": {
+    "min_subtask_reward_eth": "0.05",
+    "escrow_release_on": ["SUCCESS", "PARTIAL_COMPLETE"]
+  },
+
+  "auction_policy": {
+    "enabled": true,
+    "commit_reveal": true,
+    "freeze_duration_seconds": 300,
+    "deal_time_mode": "batch_pro_rata",
+    "identity_cap_per_round": 0.20,
+    "sybil_check": true,
+    "max_concentration_per_batch": 0.20,
+    "governance_threshold_block": 0.25,
+    "undersubscribed_action": "fail_atomic"
+  },
+
+  "circuit_breaker": {
+    "enabled": true,
+    "block_count_window_minutes": 10,
+    "block_count_trigger": 3,
+    "cooldown_minutes": 60
+  },
+
+  "ai_act": {
+    "enabled": true,
+    "risk_classification": "HIGH_RISK",
+    "compliance_articles": [9, 12, 13, 17, 26],
+    "incident_reporting_endpoint": "",
+    "log_retention_years": 10,
+    "technical_docs": ["POLICY.md", "POLICY_LOG.md", "PRIVACY.md", "AGENT_INTERFACE.md"]
+  }
 }
