@@ -1,0 +1,61 @@
+{
+  "version": "1.0.0",
+  "policies": [
+    {
+      "id": "spend-limit-default",
+      "name": "Default Spend Limit",
+      "type": "SPEND_LIMIT",
+      "enabled": true,
+      "config": {
+        "maxPerTx": "1.0",
+        "maxPerDay": "5.0",
+        "maxPerWeek": "20.0"
+      },
+      "createdAt": "2026-04-10T00:00:00.000Z"
+    },
+    {
+      "id": "blocklist-default",
+      "name": "Known Malicious Addresses",
+      "type": "BLOCKLIST",
+      "enabled": true,
+      "config": {
+        "addresses": [
+          "0x0000000000000000000000000000000000000000"
+        ]
+      },
+      "createdAt": "2026-04-10T00:00:00.000Z"
+    },
+    {
+      "id": "time-window-default",
+      "name": "Business Hours Only",
+      "type": "TIME_WINDOW",
+      "enabled": false,
+      "config": {
+        "startHourUTC": 8,
+        "endHourUTC": 20,
+        "allowedDays": [1, 2, 3, 4, 5]
+      },
+      "createdAt": "2026-04-10T00:00:00.000Z"
+    },
+    {
+      "id": "zk-proof-default",
+      "name": "ZK Proof for High-Value Transfers",
+      "type": "REQUIRE_ZK_PROOF",
+      "enabled": false,
+      "config": {
+        "thresholdETH": "5.0"
+      },
+      "createdAt": "2026-04-10T00:00:00.000Z"
+    },
+    {
+      "id": "max-gas-default",
+      "name": "Gas Price Cap",
+      "type": "MAX_GAS",
+      "enabled": true,
+      "config": {
+        "maxGwei": "50"
+      },
+      "createdAt": "2026-04-10T00:00:00.000Z"
+    }
+  ]
+}
