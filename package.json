@@ -25,6 +25,7 @@
     "express": "^5.2.1",
     "inquirer": "^13.1.0",
     "libsodium-wrappers": "^0.7.16",
+    "snarkjs": "^0.7.6",
     "viem": "^2.43.3"
   },
   "devDependencies": {
