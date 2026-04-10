@@ -1,8 +1,23 @@
+import { useState } from 'react';
 import { Dashboard } from './components/Dashboard';
 import { ActionPanel } from './components/ActionPanel';
 import { AuditFeed } from './components/AuditFeed';
+import { PolicyPanel } from './components/PolicyPanel';
+import { ZKProofPanel } from './components/ZKProofPanel';
+import { SimulationPanel } from './components/SimulationPanel';
+
+type Tab = 'wallet' | 'policies' | 'zk-proof' | 'simulate';
+
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'wallet', label: 'Wallet' },
+  { id: 'policies', label: 'Policies' },
+  { id: 'zk-proof', label: 'ZK Proof' },
+  { id: 'simulate', label: 'Simulate' },
+];
 
 function App() {
+  const [activeTab, setActiveTab] = useState<Tab>('wallet');
+
   return (
     <div className="min-h-screen bg-gray-100 py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-3xl mx-auto">
@@ -11,10 +26,36 @@ function App() {
           <p className="mt-2 text-lg text-gray-600">Control Plane for Autonomous Agents</p>
         </header>
 
+        <nav className="flex space-x-1 bg-white rounded-xl shadow-sm p-1 mb-6">
+          {TABS.map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-colors ${
+                activeTab === tab.id
+                  ? 'bg-blue-600 text-white shadow-sm'
+                  : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </nav>
+
         <main className="space-y-6">
-          <Dashboard />
-          <ActionPanel />
-          <AuditFeed />
+          {activeTab === 'wallet' && (
+            <>
+              <Dashboard />
+              <ActionPanel />
+              <AuditFeed />
+            </>
+          )}
+
+          {activeTab === 'policies' && <PolicyPanel />}
+
+          {activeTab === 'zk-proof' && <ZKProofPanel />}
+
+          {activeTab === 'simulate' && <SimulationPanel />}
         </main>
 
         <footer className="mt-12 text-center text-sm text-gray-500">

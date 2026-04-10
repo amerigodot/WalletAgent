@@ -1,5 +1,16 @@
 import axios from 'axios';
-import type { WalletAddress, WalletBalance, TransferRequest, TransactionResponse } from '../types';
+import type {
+  WalletAddress,
+  WalletBalance,
+  TransferRequest,
+  TransactionResponse,
+  AuditLogEntry,
+  Policy,
+  PolicyDecision,
+  ProveWealthResponse,
+  VerifyWealthResponse,
+  ProofPackage,
+} from '../types';
 
 const api = axios.create({
   baseURL: '/agent', // Proxied by Vite to http://localhost:3000/agent
@@ -7,8 +18,6 @@ const api = axios.create({
     'Content-Type': 'application/json',
   },
 });
-
-import type { AuditLogEntry } from '../types';
 
 export const walletApi = {
   getAddress: async (): Promise<WalletAddress> => {
@@ -38,6 +47,33 @@ export const walletApi = {
 
   getAuditLogs: async (): Promise<{ logs: AuditLogEntry[] }> => {
     const response = await api.get<{ logs: AuditLogEntry[] }>('/audit');
+    return response.data;
+  },
+
+  // Policy API
+  getPolicies: async (): Promise<{ policies: Policy[] }> => {
+    const response = await api.get<{ policies: Policy[] }>('/policies');
+    return response.data;
+  },
+
+  updatePolicies: async (policies: Policy[]): Promise<{ updated: boolean; policies: Policy[] }> => {
+    const response = await api.post<{ updated: boolean; policies: Policy[] }>('/policies', { policies });
+    return response.data;
+  },
+
+  simulate: async (to: string, amount: string): Promise<{ decision: PolicyDecision }> => {
+    const response = await api.post<{ decision: PolicyDecision }>('/simulate', { to, amount });
+    return response.data;
+  },
+
+  // ZK Proof API
+  proveWealth: async (threshold: string, salt?: string): Promise<ProveWealthResponse> => {
+    const response = await api.post<ProveWealthResponse>('/prove-wealth', { threshold, salt });
+    return response.data;
+  },
+
+  verifyWealth: async (proofPackage: ProofPackage): Promise<VerifyWealthResponse> => {
+    const response = await api.post<VerifyWealthResponse>('/verify-wealth', { proofPackage });
     return response.data;
   },
 };
