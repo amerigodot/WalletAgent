@@ -66,6 +66,12 @@ export const walletApi = {
     return response.data;
   },
 
+  // QMS API
+  getQMSState: async (): Promise<any> => {
+    const response = await api.get('/qms');
+    return response.data;
+  },
+
   // ZK Proof API
   proveWealth: async (threshold: string, salt?: string): Promise<ProveWealthResponse> => {
     const response = await api.post<ProveWealthResponse>('/prove-wealth', { threshold, salt });

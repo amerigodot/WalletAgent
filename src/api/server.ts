@@ -5,6 +5,16 @@ import { TransactionService } from '../services/transaction';
 import { AuditService } from '../database/audit';
 import { ZKProver, ZKVerifier } from '../lib/zk';
 import { parseEther } from 'viem';
+import {
+  executeQMSBootSequence,
+  getLastBootResults,
+  QMS_VERSION,
+  WalletQMSSummarizer,
+  computeFinancialFeatures,
+  type QMSState,
+  type InferenceLog,
+  type FinancialRiskFlag,
+} from '../lib/qms';
 
 export class AgentServer {
   private app;
@@ -15,6 +25,9 @@ export class AgentServer {
   private zkProver: ZKProver;
   private zkVerifier: ZKVerifier;
   private walletPassword = '';
+  private qmsSummarizer: WalletQMSSummarizer;
+  private qmsInferenceLogs: InferenceLog[] = [];
+  private qmsActiveRiskFlags: FinancialRiskFlag[] = [];
 
   constructor() {
     this.app = express();
@@ -32,6 +45,7 @@ export class AgentServer {
     this.transactionService = new TransactionService(this.walletService, this.auditService);
     this.zkProver = new ZKProver();
     this.zkVerifier = new ZKVerifier();
+    this.qmsSummarizer = new WalletQMSSummarizer();
 
     this.setupRoutes();
   }
@@ -54,6 +68,7 @@ export class AgentServer {
           'POST /agent/wrap',
           'POST /agent/unwrap',
           'GET /agent/audit',
+          'GET /agent/qms',
           'POST /agent/prove-wealth',
           'POST /agent/verify-wealth',
           'GET /agent/policies',
@@ -92,6 +107,37 @@ export class AgentServer {
         const { to, amount } = req.body;
         if (!to || !amount) throw new Error('Missing parameters: to, amount');
 
+        // QMS: Compute financial features before policy evaluation
+        const auditLogs = this.auditService.getRecentLogs(200) as any[];
+        const policies = this.transactionService.getPolicyEngine().getPolicies();
+        const metrics = computeFinancialFeatures(auditLogs, policies);
+
+        // Update active risk flags
+        this.qmsActiveRiskFlags = metrics.patternFlags;
+
+        // QMS: Pre-check — if CRITICAL risk flags are active, require human oversight
+        const hasCriticalFlags = metrics.patternFlags.some((f) => f.severity === 'CRITICAL');
+        const highValueTx = parseFloat(amount) >= 0.5; // oversightThreshold
+        if (hasCriticalFlags || highValueTx) {
+          const assessment = this.qmsSummarizer.generateRiskAssessment(auditLogs, policies);
+          this.qmsInferenceLogs.push(assessment.inferenceLog);
+
+          if (assessment.requiresHumanOversight) {
+            res.status(202).json({
+              status: 'pending_human',
+              message: 'Transaction requires human oversight (Art. 14)',
+              riskAssessment: {
+                overallRisk: assessment.overallRisk,
+                narrative: assessment.narrative,
+                protocolMatches: assessment.protocolMatches,
+                recommendedActions: assessment.recommendedActions,
+                riskFlags: assessment.metrics.patternFlags,
+              },
+            });
+            return;
+          }
+        }
+
         const txHash = await this.transactionService.transferETH(this.walletPassword, to, amount);
         res.json({ status: 'success', txHash });
       } catch (error: any) {
@@ -122,6 +168,32 @@ export class AgentServer {
         if (!this.walletPassword) throw new Error('Wallet locked');
         const logs = this.auditService.getRecentLogs(50);
         res.json({ logs });
+      } catch (error: any) {
+        res.status(500).json({ error: error.message });
+      }
+    });
+
+    // GET /agent/qms — Get current QMS state
+    this.app.get('/agent/qms', (req: Request, res: Response) => {
+      try {
+        const auditLogs = this.auditService.getRecentLogs(200) as any[];
+        const policies = this.transactionService.getPolicyEngine().getPolicies();
+        const metrics = computeFinancialFeatures(auditLogs, policies);
+
+        // Refresh active risk flags
+        this.qmsActiveRiskFlags = metrics.patternFlags;
+
+        const state: QMSState = {
+          version: QMS_VERSION,
+          riskClassification: 'HIGH_RISK',
+          integrityStatuses: getLastBootResults(),
+          inferenceLogs: this.qmsInferenceLogs.slice(-50),
+          activeRiskFlags: this.qmsActiveRiskFlags,
+          oversightThreshold: '0.5',
+          complianceFrameworks: ['EU_AI_ACT', 'GDPR', 'MiCA'],
+        };
+
+        res.json(state);
       } catch (error: any) {
         res.status(500).json({ error: error.message });
       }
@@ -237,9 +309,19 @@ export class AgentServer {
     });
   }
 
-  public start() {
+  public async start() {
+    // Run QMS boot sequence before accepting requests
+    const qmsReady = await executeQMSBootSequence((step) => {
+      console.log(step);
+    });
+
+    if (!qmsReady) {
+      console.warn('[QMS] Boot sequence completed with warnings. Some integrity checks may have failed.');
+    }
+
     this.app.listen(this.port, () => {
       console.log(`🚀 Agent Interface running at http://localhost:${this.port}`);
+      console.log(`📋 QMS v${QMS_VERSION} active — EU AI Act compliance enabled`);
     });
   }
 }
