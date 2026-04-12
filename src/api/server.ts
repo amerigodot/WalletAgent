@@ -1,10 +1,22 @@
 import express, { Request, Response } from 'express';
 import cors from 'cors';
+import { createPublicClient, http, type PublicClient } from 'viem';
+import { baseSepolia } from 'viem/chains';
 import { WalletService } from '../services/wallet';
 import { TransactionService } from '../services/transaction';
 import { AuditService } from '../database/audit';
 import { ZKProver, ZKVerifier } from '../lib/zk';
 import { parseEther } from 'viem';
+import { FetcherEngine } from '../lib/evm/erc8211/fetcher';
+import { ConstraintValidator } from '../lib/evm/erc8211/constraint';
+import { ERC8211BatchBuilder } from '../lib/evm/erc8211/builder';
+import { HumanOversightRequired } from '../lib/evm/erc8211/types';
+import {
+  recurringPaymentBatch,
+  zkGatedTransferBatch,
+  a2aSettlementBatch,
+} from '../lib/evm/erc8211/presets';
+import type { SmartBatch } from '../lib/evm/erc8211/types';
 import {
   executeQMSBootSequence,
   getLastBootResults,
@@ -24,6 +36,7 @@ export class AgentServer {
   private auditService: AuditService;
   private zkProver: ZKProver;
   private zkVerifier: ZKVerifier;
+  private batchBuilder: ERC8211BatchBuilder;
   private walletPassword = '';
   private qmsSummarizer: WalletQMSSummarizer;
   private qmsInferenceLogs: InferenceLog[] = [];
@@ -46,6 +59,22 @@ export class AgentServer {
     this.zkProver = new ZKProver();
     this.zkVerifier = new ZKVerifier();
     this.qmsSummarizer = new WalletQMSSummarizer();
+
+    // ERC-8211 Smart Batching
+    const publicClient = createPublicClient({
+      chain: baseSepolia,
+      transport: http(process.env.RPC_URL || 'https://sepolia.base.org'),
+    });
+    const policyEngine = this.transactionService.getPolicyEngine();
+    const fetcherEngine = new FetcherEngine(publicClient as PublicClient);
+    const constraintValidator = new ConstraintValidator();
+    this.batchBuilder = new ERC8211BatchBuilder(
+      this.walletService,
+      policyEngine,
+      this.qmsSummarizer,
+      fetcherEngine,
+      constraintValidator,
+    );
 
     this.setupRoutes();
   }
@@ -74,6 +103,11 @@ export class AgentServer {
           'GET /agent/policies',
           'POST /agent/policies',
           'POST /agent/simulate',
+          'POST /agent/batch/new',
+          'POST /agent/batch/simulate',
+          'POST /agent/batch/submit',
+          'GET /agent/batch/:id',
+          'POST /agent/batch/preset/:name',
         ],
       });
     });
@@ -303,6 +337,108 @@ export class AgentServer {
 
         const decision = this.transactionService.simulateTransaction(to, amount);
         res.json({ decision });
+      } catch (error: any) {
+        res.status(500).json({ error: error.message });
+      }
+    });
+
+    // ─── ERC-8211 Smart Batching Endpoints ───
+
+    // POST /agent/batch/new — Create a new smart batch
+    this.app.post('/agent/batch/new', async (req: Request, res: Response) => {
+      try {
+        if (!this.walletPassword) throw new Error('Wallet locked');
+        const { label, steps } = req.body;
+        if (!label) throw new Error('Missing parameter: label');
+
+        const batch = this.batchBuilder.newBatch(label);
+        if (steps && Array.isArray(steps)) {
+          for (const step of steps) {
+            this.batchBuilder.addStep(batch, step);
+          }
+        }
+        res.json({ batch });
+      } catch (error: any) {
+        res.status(500).json({ error: error.message });
+      }
+    });
+
+    // POST /agent/batch/simulate — Simulate a batch (no broadcast)
+    this.app.post('/agent/batch/simulate', async (req: Request, res: Response) => {
+      try {
+        if (!this.walletPassword) throw new Error('Wallet locked');
+        const { batch } = req.body as { batch: SmartBatch };
+        if (!batch) throw new Error('Missing parameter: batch');
+
+        const walletAddress = await this.walletService.getAddress(this.walletPassword);
+        const simulation = await this.batchBuilder.simulate(batch, walletAddress);
+        res.json({ simulation });
+      } catch (error: any) {
+        res.status(500).json({ error: error.message });
+      }
+    });
+
+    // POST /agent/batch/submit — Submit a batch (policy checked + ZK gated)
+    this.app.post('/agent/batch/submit', async (req: Request, res: Response) => {
+      try {
+        if (!this.walletPassword) throw new Error('Wallet locked');
+        const { batch } = req.body as { batch: SmartBatch };
+        if (!batch) throw new Error('Missing parameter: batch');
+
+        const txHash = await this.batchBuilder.submit(batch, this.walletPassword);
+        res.json({ txHash });
+      } catch (error: any) {
+        if (error instanceof HumanOversightRequired) {
+          res.status(202).json({
+            status: 'PENDING_HUMAN',
+            riskAssessment: error.riskAssessment,
+            policyDecision: error.policyDecision,
+            batch: error.batch,
+          });
+          return;
+        }
+        res.status(500).json({ error: error.message });
+      }
+    });
+
+    // GET /agent/batch/:id — Get batch status by id
+    this.app.get('/agent/batch/:id', (req: Request, res: Response) => {
+      try {
+        if (!this.walletPassword) throw new Error('Wallet locked');
+        const batch = ERC8211BatchBuilder.getBatch(req.params.id);
+        if (!batch) {
+          res.status(404).json({ error: 'Batch not found' });
+          return;
+        }
+        res.json({ batch });
+      } catch (error: any) {
+        res.status(500).json({ error: error.message });
+      }
+    });
+
+    // POST /agent/batch/preset/:name — Get a preset batch
+    this.app.post('/agent/batch/preset/:name', (req: Request, res: Response) => {
+      try {
+        if (!this.walletPassword) throw new Error('Wallet locked');
+        const { name } = req.params;
+        let batch: SmartBatch;
+
+        switch (name) {
+          case 'recurring':
+            batch = recurringPaymentBatch(req.body);
+            break;
+          case 'zk-gated':
+            batch = zkGatedTransferBatch(req.body);
+            break;
+          case 'a2a':
+            batch = a2aSettlementBatch(req.body);
+            break;
+          default:
+            res.status(400).json({ error: `Unknown preset: ${name}. Available: recurring, zk-gated, a2a` });
+            return;
+        }
+
+        res.json({ batch });
       } catch (error: any) {
         res.status(500).json({ error: error.message });
       }
