@@ -6,8 +6,9 @@ import { PolicyPanel } from './components/PolicyPanel';
 import { ZKProofPanel } from './components/ZKProofPanel';
 import { SimulationPanel } from './components/SimulationPanel';
 import { QMSAuditPanel } from './components/qms/QMSAuditPanel';
+import { BatchPanel } from './components/BatchPanel';
 
-type Tab = 'wallet' | 'policies' | 'zk-proof' | 'simulate' | 'qms';
+type Tab = 'wallet' | 'policies' | 'zk-proof' | 'simulate' | 'qms' | 'batch';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'wallet', label: 'Wallet' },
@@ -15,6 +16,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'zk-proof', label: 'ZK Proof' },
   { id: 'simulate', label: 'Simulate' },
   { id: 'qms', label: 'AI QMS' },
+  { id: 'batch', label: 'ERC-8211' },
 ];
 
 function App() {
@@ -60,6 +62,8 @@ function App() {
           {activeTab === 'simulate' && <SimulationPanel />}
 
           {activeTab === 'qms' && <QMSAuditPanel />}
+
+          {activeTab === 'batch' && <BatchPanel />}
         </main>
 
         <footer className="mt-12 text-center text-sm text-gray-500">

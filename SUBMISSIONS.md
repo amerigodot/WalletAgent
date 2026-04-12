@@ -446,5 +446,25 @@ Week 4 (May 1–6):
 
 ---
 
+---
+
+## ERC-8211 Smart Batching — Cross-Hackathon Notes
+
+The ERC-8211 Smart Batching module (`src/lib/evm/erc8211/`) adds atomic multi-step execution with dynamic parameter resolution to all three payment patterns. This strengthens every submission entry:
+
+**Impact on Solana Privacy Hack entries:**
+- **Track 01 (Private Payments):** ZK-gated batch preset demonstrates a complete privacy-preserving payment pipeline — proof resolution, constraint validation, and conditional transfer in one atomic operation. Judges can inspect the simulation result showing exactly which parameters were ZK-resolved
+- **Track 02 (Privacy Tooling):** The FetcherEngine + ConstraintValidator are developer primitives. Any Solana agent can import the batch builder, define custom predicates, and get deterministic pre-chain validation for free
+- **Track 03 (Open Track):** A2A settlement batch preset shows two agents composing a multi-step settlement (job approval check → payment) as a single atomic batch — the on-chain verifiable execution story that Light Protocol judges are evaluating
+
+**Impact on Kite AI Hackathon entries:**
+- **Agentic Commerce:** Recurring payment batch preset with balance floor predicate maps directly to "subscription billing" — the agent autonomously manages payment schedules within policy constraints
+- **Novel Track:** ERC-8211's fetcher type system (literal → staticCall → onchainBalance → zkProof) is a new abstraction for dynamic parameter resolution. Combined with the constraint validator, it's a composable execution layer that doesn't exist in x402 or AgentKit today
+- **Trading Track:** Batch simulation endpoint lets the agent dry-run complex multi-step DeFi operations before committing capital — risk management as a first-class API
+
+**Frontend integration:** The BatchPanel component (`frontend/src/components/BatchPanel.tsx`) provides a visual batch builder with preset selection, step editor with fetcher type badges, simulation result display, and HumanOversightGate integration for Art. 14 compliance.
+
+---
+
 *Generated from live hackathon requirements · April 10, 2026*  
 *Solana Privacy Hack: [solana.com/privacyhack](https://solana.com/privacyhack) · Kite AI: [encodeclub.com/programmes/kites-hackathon-ai-agentic-economy](https://encodeclub.com/programmes/kites-hackathon-ai-agentic-economy)*

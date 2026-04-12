@@ -106,6 +106,53 @@ For a semiotician building at the intersection of AI and crypto, this is the des
 
 ---
 
+## ERC-8211: The Execution Layer
+
+The three payment patterns above describe *what* the agent should do. ERC-8211 Smart Batching describes *how* it actually executes.
+
+A **Smart Batch** is an ordered sequence of steps — predicates and calls — that the agent assembles, simulates, and submits as a single atomic operation. Each step can contain **dynamic parameters** that are resolved at execution time from on-chain state, ZK proofs, or literal values. This is the bridge between policy intent and chain execution.
+
+### Why Batching Matters for Agents
+
+Consumer wallets execute one transaction at a time. Agent wallets need to compose multi-step operations where each step depends on the previous one: *check balance floor → verify ZK proof → execute transfer → log settlement*. If any step fails, the entire batch reverts — no partial execution, no orphaned state.
+
+ERC-8211 introduces four **fetcher types** that resolve parameters dynamically:
+
+| Fetcher | Resolution | Use Case |
+|---|---|---|
+| `literal` | Static value embedded at build time | Fixed payment amounts |
+| `staticCall` | On-chain `view` function call at execution time | ERC-8183 Job approval check |
+| `onchainBalance` | Live ETH/ERC-20 balance query | Balance floor predicates |
+| `zkProof` | ZK proof verification result | Privacy-preserving conditions |
+
+Each resolved parameter passes through a **constraint validator** (bigint comparisons: `gte`, `lte`, `eq`, `neq`, `between`) before the batch proceeds. This is the deterministic safety layer — the agent cannot execute a step whose preconditions are violated.
+
+### The Three Patterns as Smart Batches
+
+Each payment pattern maps directly to a preset batch template:
+
+**Recurring Payment Batch:**
+```
+Step 1 (predicate): onchainBalance >= floor → constraint gte
+Step 2 (call): transfer amountWei to recipient
+```
+
+**ZK-Gated Transfer Batch:**
+```
+Step 1 (predicate): zkProof(balance >= threshold) → constraint eq 1
+Step 2 (call): transfer amountWei to recipient
+```
+
+**A2A Settlement Batch:**
+```
+Step 1 (predicate): staticCall(jobContract.isApproved()) → constraint eq 1
+Step 2 (call): transfer paymentWei to specialist
+```
+
+The batch builder integrates with the Policy Engine (evaluate before submit), the QMS Summarizer (risk assessment for high-value batches), and the Human Oversight Gate (Art. 14 compliance when `requiresHumanOversight` is true). The API exposes five endpoints for the complete lifecycle: `batch/new`, `batch/simulate`, `batch/submit`, `batch/:id`, and `batch/preset/:name`.
+
+---
+
 ## Technical Architecture
 
 ```

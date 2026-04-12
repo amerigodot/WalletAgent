@@ -44,6 +44,24 @@ If the ZK proof system fails or becomes unavailable:
 | Policy tampering | SHA-256 integrity checks on policy config at boot |
 | Unauthorized time-based execution | TIME_WINDOW policy restricts operating hours |
 
+### 9.4 ERC-8211 Predicate Layer
+
+The ERC-8211 Smart Batching system adds a **predicate evaluation layer** to the risk management pipeline. Before any batch step executes, its parameters are resolved dynamically and validated against constraints:
+
+| Fetcher Type | Resolution Method | Risk Mitigation |
+|---|---|---|
+| `literal` | Static value | No runtime variability — deterministic |
+| `staticCall` | On-chain `view` call | Reads live contract state (e.g., ERC-8183 Job approval) |
+| `onchainBalance` | Live balance query | Enforces balance floor predicates before transfers |
+| `zkProof` | ZK proof verification | Privacy-preserving condition checks without data exposure |
+
+**Constraint operators** (`gte`, `lte`, `eq`, `neq`, `between`) use BigInt arithmetic on wei values, eliminating floating-point risk in financial comparisons. If any constraint fails, the entire batch reverts with a human-readable `revertMessage`.
+
+**Integration with Articles 12–14:**
+- Every batch simulation and submission is logged as `BATCH_SIMULATED`, `BATCH_POLICY_CHECKED`, `BATCH_SUBMITTED`, or `BATCH_REVERTED` audit events (Art. 12)
+- Batch steps display fetcher type badges and constraint details in the frontend for operator inspection (Art. 13)
+- When QMS `generateRiskAssessment()` returns `requiresHumanOversight: true`, the batch submit endpoint returns HTTP 202 (`PENDING_HUMAN`) and the `HumanOversightGate` activates (Art. 14)
+
 ---
 
 ## Article 10 — Data Governance

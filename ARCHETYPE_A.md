@@ -123,6 +123,65 @@ To use real Groth16 proofs:
 3. Replace the simulation functions in `circuit.ts` with `snarkjs.groth16.fullProve()` and `snarkjs.groth16.verify()`
 4. The type interfaces remain identical — no API changes needed
 
+## ERC-8211 Smart Batching
+
+### How It Works
+
+The ERC-8211 module (`src/lib/evm/erc8211/`) enables multi-step atomic operations with dynamic parameter resolution. A **Smart Batch** is an ordered list of steps — each step is either a **predicate** (condition check) or a **call** (transaction). Predicates must pass before calls execute.
+
+### Architecture Diagram (with ERC-8211)
+
+```
+┌─────────────────────────────────────────────────────┐
+│                    Frontend (React)                  │
+│   ┌──────────┐  ┌───────────┐  ┌────────────────┐  │
+│   │ Policy   │  │ ZK Proof  │  │  ERC-8211      │  │
+│   │ Panel    │  │ Panel     │  │  Batch Panel   │  │
+│   └────┬─────┘  └─────┬─────┘  └───────┬────────┘  │
+│        │              │                 │            │
+└────────┼──────────────┼─────────────────┼────────────┘
+         │              │                 │
+    REST API (Express)  │                 │
+         │              │                 │
+┌────────┼──────────────┼─────────────────┼────────────┐
+│   ┌────▼─────┐  ┌─────▼─────┐  ┌───────▼────────┐   │
+│   │ Policy   │  │ ZK Prover │  │ ERC-8211       │   │
+│   │ Engine   │  │ /Verifier │  │ BatchBuilder   │   │
+│   └────┬─────┘  └─────┬─────┘  └───────┬────────┘   │
+│        │              │                 │             │
+│        │              │         ┌───────┼────────┐   │
+│        │              │         │  FetcherEngine │   │
+│        │              │         │  Constraint    │   │
+│        │              │         │  Validator     │   │
+│        │              │         └───────┬────────┘   │
+│        │              │                 │             │
+│        └──── Policy + QMS Check ───────┘             │
+│                                                      │
+│   ┌──────────┐  ┌───────────┐  ┌──────────────┐     │
+│   │ Wallet   │  │ Audit     │  │ Transaction  │     │
+│   │ Service  │  │ (SQLite)  │  │ Service      │     │
+│   └──────────┘  └───────────┘  └──────────────┘     │
+└──────────────────────────────────────────────────────┘
+```
+
+### Implementation Files
+
+| File | Purpose |
+|---|---|
+| `src/lib/evm/erc8211/types.ts` | Core types: SmartBatch, BatchStep, BatchParameter, HumanOversightRequired |
+| `src/lib/evm/erc8211/fetcher.ts` | FetcherEngine: resolves dynamic parameters (literal, staticCall, onchainBalance, zkProof) |
+| `src/lib/evm/erc8211/constraint.ts` | ConstraintValidator: bigint constraint checks (gte, lte, eq, neq, between) |
+| `src/lib/evm/erc8211/builder.ts` | ERC8211BatchBuilder: assembles, simulates, and submits batches |
+| `src/lib/evm/erc8211/presets.ts` | Preset templates: recurringPaymentBatch, zkGatedTransferBatch, a2aSettlementBatch |
+
+### Preset Batch Patterns
+
+| Preset | Predicate | Action | Use Case |
+|---|---|---|---|
+| `recurring` | onchainBalance >= floor | ETH transfer | Subscription payments with safety floor |
+| `zk-gated` | zkProof(balance >= threshold) | ETH transfer | Privacy-preserving conditional payments |
+| `a2a` | staticCall(job.isApproved()) | ETH transfer | Agent-to-agent settlement (ERC-8183) |
+
 ## API Endpoints
 
 | Method | Endpoint | Description |
@@ -132,6 +191,11 @@ To use real Groth16 proofs:
 | `GET` | `/agent/policies` | Get all configured policies |
 | `POST` | `/agent/policies` | Update the policy configuration |
 | `POST` | `/agent/simulate` | Dry-run a transaction against policies |
+| `POST` | `/agent/batch/new` | Create a new ERC-8211 smart batch |
+| `POST` | `/agent/batch/simulate` | Simulate a batch (resolve params, validate constraints, policy check) |
+| `POST` | `/agent/batch/submit` | Submit a batch for on-chain execution |
+| `GET` | `/agent/batch/:id` | Get batch status by ID |
+| `POST` | `/agent/batch/preset/:name` | Build a batch from a preset template (recurring, zk-gated, a2a) |
 
 ## Audit Event Types
 
@@ -141,6 +205,12 @@ To use real Groth16 proofs:
 | `POLICY_VIOLATION` | Transaction blocked by a policy |
 | `ZK_PROOF_GENERATED` | ZK proof of wealth was created |
 | `ZK_PROOF_VERIFIED` | ZK proof was verified (valid or invalid) |
+| `BATCH_CREATED` | New smart batch assembled |
+| `BATCH_SIMULATED` | Batch simulation completed (params resolved, constraints checked) |
+| `BATCH_POLICY_CHECKED` | Batch evaluated against policy engine |
+| `BATCH_SUBMITTED` | Batch submitted for on-chain execution |
+| `BATCH_CONFIRMED` | Batch transaction confirmed on-chain |
+| `BATCH_REVERTED` | Batch reverted due to constraint or policy failure |
 
 ## Privacy Model
 
