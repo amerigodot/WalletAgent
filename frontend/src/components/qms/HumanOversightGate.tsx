@@ -13,7 +13,7 @@
  * @module components/qms/HumanOversightGate
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 
 type RiskLevel = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 
@@ -32,7 +32,7 @@ interface ProtocolMatch {
   severity: RiskLevel;
 }
 
-interface RiskAssessment {
+export interface RiskAssessment {
   overallRisk: RiskLevel;
   narrative: string;
   protocolMatches: ProtocolMatch[];
@@ -83,13 +83,15 @@ export const HumanOversightGate: React.FC<HumanOversightGateProps> = ({
   const [hasInteracted, setHasInteracted] = useState(false);
 
   // Reset state when modal opens
-  useEffect(() => {
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+  if (isOpen !== prevIsOpen) {
+    setPrevIsOpen(isOpen);
     if (isOpen) {
       setReason('');
       setShowUnsavedWarning(false);
       setHasInteracted(false);
     }
-  }, [isOpen]);
+  }
 
   if (!isOpen) return null;
 

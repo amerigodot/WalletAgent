@@ -19,7 +19,7 @@
  * @module qms/correlation
  */
 
-import {
+import type {
   EvidenceEvent,
   CommunicationEdge,
   SpoofingAlert,

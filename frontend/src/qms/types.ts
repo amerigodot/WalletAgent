@@ -160,6 +160,7 @@ export interface EvidenceEvent {
   narrative?: string;
   declaredTool?: string;
   declaredArgs?: Record<string, unknown>;
+  declaredResult?: unknown;
   observedTool?: string;
   observedArgs?: Record<string, unknown>;
   receipt?: ExecutionReceipt;

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { correlateEvidence } from './correlation';
 import { hashCanonical, canonicalizeJson, redactSensitiveData } from './hash';
-import { EvidenceEvent, CommunicationEdge } from './types';
+import type { EvidenceEvent, CommunicationEdge } from './types';
 
 describe('QMS Hashing and Canonicalization', () => {
   it('canonicalizes JSON deterministically regardless of key order', () => {
