@@ -4,6 +4,7 @@ import { AiTransparencyBadge } from './qms/AiTransparencyBadge';
 import { HumanOversightGate } from './qms/HumanOversightGate';
 import { walletApi } from '../api/client';
 import type { PolicyDecision } from '../types';
+import type { RiskAssessment } from './qms/HumanOversightGate';
 
 export const ActionPanel: React.FC = () => {
   const { transfer, wrap, isLoading } = useWalletStore();
@@ -19,7 +20,7 @@ export const ActionPanel: React.FC = () => {
   const [lastRiskLevel, setLastRiskLevel] = useState<'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'>('LOW');
   const [oversightGate, setOversightGate] = useState<{
     isOpen: boolean;
-    assessment: any;
+    assessment: RiskAssessment | null;
     transaction: { to: string; amount: string };
   }>({ isOpen: false, assessment: null, transaction: { to: '', amount: '' } });
 
@@ -47,11 +48,16 @@ export const ActionPanel: React.FC = () => {
       // Reset form
       setAmount('');
       if (mode === 'TRANSFER') setTo('');
-    } catch (err: any) {
+    } catch (err: unknown) {
       // Check for 202 PENDING_HUMAN response (from axios error with response)
-      if (err?.response?.status === 202 || err?.status === 202) {
-        const data = err.response?.data || err.data;
-        if (data?.status === 'pending_human') {
+      const errorObj = err as {
+        response?: { status?: number; data?: { status?: string; riskAssessment?: RiskAssessment } };
+        status?: number;
+        data?: { status?: string; riskAssessment?: RiskAssessment };
+      };
+      if (errorObj?.response?.status === 202 || errorObj?.status === 202) {
+        const data = errorObj.response?.data || errorObj.data;
+        if (data?.status === 'pending_human' && data.riskAssessment) {
           setOversightGate({
             isOpen: true,
             assessment: data.riskAssessment,

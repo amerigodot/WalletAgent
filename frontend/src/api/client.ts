@@ -67,7 +67,7 @@ export const walletApi = {
   },
 
   // QMS API
-  getQMSState: async (): Promise<any> => {
+  getQMSState: async (): Promise<unknown> => {
     const response = await api.get('/qms');
     return response.data;
   },

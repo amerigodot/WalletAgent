@@ -47,7 +47,7 @@ interface IntegrityStatus {
   verifiedAt: string;
 }
 
-interface FinancialProtocol {
+export interface FinancialProtocol {
   id: string;
   trigger: string;
   recommendation: string;
@@ -137,10 +137,11 @@ export const QMSAuditPanel: React.FC = () => {
   const fetchQMSState = useCallback(async () => {
     try {
       const response = await walletApi.getQMSState();
-      setQmsState(response);
+      setQmsState(response as QMSState);
       setError(null);
-    } catch (err: any) {
-      setError(err.response?.data?.error || 'Failed to load QMS state');
+    } catch (err: unknown) {
+      const errorObj = err as { response?: { data?: { error?: string } } };
+      setError(errorObj?.response?.data?.error || 'Failed to load QMS state');
     } finally {
       setIsLoading(false);
     }
