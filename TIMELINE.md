@@ -225,6 +225,27 @@ resolution in multi-step DeFi batches.
 
 ---
 
+## Phase 4 Ext B — Anti-Tamper QMS & The Tool Shed ✅
+
+**Target:** Investigator-first evidence integrity dashboard, 9 deterministic spoofing detectors, and universal machine-callable Tool Shed (OpenAI, Anthropic, MCP).
+**Status:** Complete · Sept 12–13, 2026
+
+| Date | Commit | Delivered |
+|---|---|---|
+| 2026-09-12 | `e75aa55` | Backend evidence trace types and deterministic correlation engine |
+| 2026-09-12 | `9f5c945` | Investigator-first Anti-Tamper QMS frontend workspace + synthetic case |
+| 2026-09-12 | `04fcc03` | QMS evidence integrity docs, ingestion contract, and agent threat model |
+| 2026-09-13 | `HEAD` | The WalletAgent Tool Shed — universal tool calling interface (OpenAI, Anthropic, MCP), CLI commands, and automated test suite |
+
+**Core deliverables:**
+- **The Tool Shed (`src/tools/`):** Unified `AgentTool` contract, schema exporters for OpenAI Function Calling, Anthropic Tool Use, and Model Context Protocol (MCP).
+- **Callable Tools:** `qms_correlate`, `qms_verify_audit_log`, `qms_assess_risk`, `wallet_balance`, `wallet_address`, `wallet_transfer`, `wallet_simulate`, `wallet_wrap`, `wallet_unwrap`.
+- **API Endpoints:** `GET /agent/tools`, `POST /agent/tools/execute`, `POST /agent/qms/correlate`, `GET /agent/qms/verify-audit`.
+- **CLI Commands:** `agent-wallet tools`, `agent-wallet qms correlate [file]`, `agent-wallet qms verify`.
+- **Automated Test Suite:** `test/tools.test.ts` (9/9 automated tests passing).
+
+---
+
 ## Phase 5 — Scalability & Multi-Tenancy 🔲
 
 **Target:** Multi-wallet support and context switching for managing multiple agents simultaneously.
@@ -283,6 +304,11 @@ WalletAgent/
 │   ├── services/
 │   │   ├── wallet.ts              — Key management (Argon2id + XSalsa20)
 │   │   └── transaction.ts         — ETH transfers, WETH wrap/unwrap (policy-gated)
+│   ├── tools/                     — Universal Tool Shed (OpenAI, Anthropic, MCP, QMS tools)
+│   │   ├── index.ts               — Registry, schema transformers, and execution dispatcher
+│   │   ├── types.ts               — Unified AgentTool & ToolContext interfaces
+│   │   ├── qmsTool.ts             — qms_correlate, qms_verify_audit_log, qms_assess_risk
+│   │   └── walletTools.ts         — wallet_balance, wallet_transfer, wallet_simulate, etc.
 │   └── lib/
 │       ├── chain.ts               — viem chain config (Base Sepolia)
 │       ├── defi.ts                — WETH interaction

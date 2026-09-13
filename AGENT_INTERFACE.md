@@ -213,3 +213,95 @@ Abstract commands mapped to API operations.
 | `SEND` | `NATIVE_TOKEN`  | `recipient: EVMAddress`, `amount: Amount` | `POST /agent/transfer` |
 | `SWAP` | `ETH_TO_WETH`   | `amount: Amount`                          | `POST /agent/wrap`     |
 | `SWAP` | `WETH_TO_ETH`   | `amount: Amount`                          | `POST /agent/unwrap`   |
+
+---
+
+## 8. The WalletAgent Tool Shed
+
+The Tool Shed exposes a first-class, machine-callable agent tool registry allowing autonomous LLMs (OpenAI Function Calling, Anthropic Claude Tools, Model Context Protocol / MCP) to discover and execute wallet operations and QMS anti-tamper verifications directly.
+
+### 8.1 Tool Discovery API
+
+#### `GET /agent/tools`
+
+Discovers available tools and returns schemas formatted for target LLM providers.
+
+- **Query Parameters:**
+  - `format` (optional): `'openai'` | `'anthropic'` | `'mcp'` | `'native'` (default: `'native'`)
+- **Example Request:**
+  ```bash
+  curl "http://localhost:3000/agent/tools?format=openai"
+  ```
+- **Response Format:**
+  ```json
+  {
+    "format": "openai",
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "qms_correlate",
+          "description": "Correlates agent narrative transcripts against independently captured execution traces...",
+          "parameters": { ... }
+        }
+      },
+      ...
+    ]
+  }
+  ```
+
+### 8.2 Tool Execution API
+
+#### `POST /agent/tools/execute`
+
+Executes a registered tool within the wallet runtime context.
+
+- **Request Body:**
+  ```json
+  {
+    "tool": "qms_assess_risk",
+    "parameters": {
+      "to": "0x1111111111111111111111111111111111111111",
+      "amount": "0.05"
+    }
+  }
+  ```
+- **Success Response:**
+  ```json
+  {
+    "success": true,
+    "result": {
+      "overallRisk": "LOW",
+      "violations": [],
+      "recommendations": [],
+      "requiresHumanOversight": false
+    }
+  }
+  ```
+- **Failure / Rejection Response:**
+  ```json
+  {
+    "success": false,
+    "error": "Missing required parameter \"amount\" for tool \"wallet_transfer\"."
+  }
+  ```
+
+### 8.3 Registered Tools in the Shed
+
+| Tool Name | Category | Description | Required Parameters |
+| :--- | :--- | :--- | :--- |
+| `qms_correlate` | `qms` | Correlates agent narrative transcript against broker traces using 9 integrity detectors. | `events` (array) |
+| `qms_verify_audit_log` | `qms` | Cryptographically verifies SQLite hash-chain integrity to detect row tampering. | _(none)_ |
+| `qms_assess_risk` | `qms` | Evaluates EU AI Act Art. 9 financial risk thresholds and spend limits. | `to`, `amount` |
+| `wallet_balance` | `wallet` | Queries active wallet native ETH balance. | _(none)_ |
+| `wallet_address` | `wallet` | Returns the active EVM public address. | _(none)_ |
+| `wallet_transfer` | `wallet` | Dispatches native ETH transfer (policy-checked before broadcast). | `to`, `amount` |
+| `wallet_simulate` | `policy` | Simulates transaction against local policy engine without signing. | `to`, `amount` |
+| `wallet_wrap` | `wallet` | Wraps native ETH into WETH. | `amount` |
+| `wallet_unwrap` | `wallet` | Unwraps WETH into native ETH. | `amount` |
+
+### 8.4 Direct QMS Endpoints
+
+- `POST /agent/qms/correlate` — Direct ingestion of evidence events and edges for immediate correlation evaluation.
+- `GET /agent/qms/verify-audit` — Cryptographic hash-chain audit log verification with broken-link reporting.
+

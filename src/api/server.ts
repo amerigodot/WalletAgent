@@ -27,6 +27,8 @@ import {
   type InferenceLog,
   type FinancialRiskFlag,
 } from '../lib/qms';
+import { getToolDefinitions, executeTool } from '../tools';
+import { correlateEvidenceBackend } from '../lib/qms/correlation';
 
 export class AgentServer {
   private app;
@@ -98,6 +100,10 @@ export class AgentServer {
           'POST /agent/unwrap',
           'GET /agent/audit',
           'GET /agent/qms',
+          'GET /agent/tools',
+          'POST /agent/tools/execute',
+          'POST /agent/qms/correlate',
+          'GET /agent/qms/verify-audit',
           'POST /agent/prove-wealth',
           'POST /agent/verify-wealth',
           'GET /agent/policies',
@@ -228,6 +234,78 @@ export class AgentServer {
         };
 
         res.json(state);
+      } catch (error: any) {
+        res.status(500).json({ error: error.message });
+      }
+    });
+
+    // ==========================================
+    // The WalletAgent Tool Shed & QMS Endpoints
+    // ==========================================
+
+    // GET /agent/tools — List all available tools in the tool shed
+    this.app.get('/agent/tools', (req: Request, res: Response) => {
+      try {
+        const format = (req.query.format as 'openai' | 'anthropic' | 'mcp' | 'native') || 'native';
+        const tools = getToolDefinitions(format);
+        res.json({ format, tools });
+      } catch (error: any) {
+        res.status(500).json({ error: error.message });
+      }
+    });
+
+    // POST /agent/tools/execute — Execute a tool from the tool shed
+    this.app.post('/agent/tools/execute', async (req: Request, res: Response) => {
+      try {
+        const { tool, parameters } = req.body;
+        if (!tool) {
+          res.status(400).json({ success: false, error: 'Missing parameter: tool' });
+          return;
+        }
+
+        const context = {
+          walletPassword: this.walletPassword,
+          walletService: this.walletService,
+          transactionService: this.transactionService,
+          auditService: this.auditService,
+          qmsSummarizer: this.qmsSummarizer,
+        };
+
+        const result = await executeTool(tool, parameters || {}, context);
+        if (!result.success) {
+          res.status(400).json(result);
+          return;
+        }
+
+        res.json(result);
+      } catch (error: any) {
+        res.status(500).json({ success: false, error: error.message });
+      }
+    });
+
+    // POST /agent/qms/correlate — Direct QMS evidence correlation endpoint
+    this.app.post('/agent/qms/correlate', async (req: Request, res: Response) => {
+      try {
+        const { events, edges, investigationId } = req.body;
+        if (!events || !Array.isArray(events)) {
+          res.status(400).json({ error: 'Missing or invalid parameter: events must be an array' });
+          return;
+        }
+
+        const invId = investigationId || `INV-API-${Date.now()}`;
+        const correlation = correlateEvidenceBackend(events, edges || [], invId, 'imported');
+        res.json(correlation);
+      } catch (error: any) {
+        res.status(500).json({ error: error.message });
+      }
+    });
+
+    // GET /agent/qms/verify-audit — Cryptographic hash-chain audit log verification
+    this.app.get('/agent/qms/verify-audit', async (req: Request, res: Response) => {
+      try {
+        const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : 100;
+        const result = await executeTool('qms_verify_audit_log', { limit });
+        res.json(result);
       } catch (error: any) {
         res.status(500).json({ error: error.message });
       }

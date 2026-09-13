@@ -24,6 +24,7 @@ The primary goal is to provide a "Bank Account for Bots" that is:
 - **ZK Proof-of-Wealth:** Groth16-based zero-knowledge proofs that demonstrate minimum balance without revealing the exact amount.
 - **Transaction Simulation:** Dry-run transactions against active policies before executing on-chain.
 - **Anti-Tamper QMS Console:** Investigator-first dashboard for agent systems that correlates untrusted transcripts with broker-signed execution receipts, detecting tool-call spoofing, missing receipts, broken hash chains, and unauthorized communication.
+- **The Tool Shed (Agent Calling & QMS):** Universal machine-callable tool suite (OpenAI Function Calling, Anthropic Tool Use, Model Context Protocol / MCP) enabling autonomous agents to safely check balances, simulate policies, execute transfers, and verify evidence integrity.
 
 ## 🛠 Tech Stack
 
@@ -102,6 +103,38 @@ curl http://localhost:3000/agent/balance
 curl -X POST http://localhost:3000/agent/transfer \
   -H "Content-Type: application/json" \
   -d '{"to": "0x...", "amount": "0.01"}'
+```
+
+### The Tool Shed (LLM Function Calling & MCP)
+
+The Agent Wallet provides a standardized tool calling interface for autonomous agent loops:
+
+**List Tools (OpenAI / Anthropic / MCP format):**
+```bash
+curl "http://localhost:3000/agent/tools?format=openai"
+```
+
+**Execute Tool via API:**
+```bash
+curl -X POST http://localhost:3000/agent/tools/execute \
+  -H "Content-Type: application/json" \
+  -d '{"tool": "qms_assess_risk", "parameters": {"to": "0x1111111111111111111111111111111111111111", "amount": "0.05"}}'
+```
+
+### CLI Commands
+
+```bash
+# List all registered tools in the shed
+npx ts-node src/cli.ts tools
+
+# Export schemas in OpenAI function calling format
+npx ts-node src/cli.ts tools --format openai
+
+# Verify local SQLite audit log cryptographic hash-chain
+npx ts-node src/cli.ts qms verify
+
+# Correlate evidence file against execution traces
+npx ts-node src/cli.ts qms correlate test/fixtures/sample_evidence.json
 ```
 
 ## 🔐 Privacy & Security

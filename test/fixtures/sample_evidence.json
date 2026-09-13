@@ -1,0 +1,114 @@
+{
+  "investigationId": "INV-2026-SYNTH-01",
+  "events": [
+    {
+      "id": "ev-001",
+      "timestamp": "2026-09-13T10:00:00Z",
+      "runId": "run-001",
+      "agentId": "agent-alpha",
+      "toolCallId": "tc-001",
+      "sourceType": "AGENT_TRANSCRIPT",
+      "eventType": "DECLARED_INTENT",
+      "summary": "Agent declared intention to transfer 0.05 ETH to vendor",
+      "contentHash": "a1b2c3d4e5f60101010101010101010101010101010101010101010101010101",
+      "verificationState": "UNVERIFIED",
+      "retentionStatus": "PENDING_AUDIT",
+      "raw": { "action": "transfer", "amount": "0.05", "recipient": "0x1111111111111111111111111111111111111111" },
+      "declaredTool": "wallet_transfer",
+      "declaredArgs": { "to": "0x1111111111111111111111111111111111111111", "amount": "0.05" }
+    },
+    {
+      "id": "ev-002",
+      "timestamp": "2026-09-13T10:00:01Z",
+      "runId": "run-001",
+      "agentId": "agent-alpha",
+      "toolCallId": "tc-001",
+      "sourceType": "EXECUTION_BROKER",
+      "eventType": "TOOL_INVOCATION",
+      "summary": "Broker intercepted execution call for wallet_transfer",
+      "contentHash": "b2c3d4e5f6a10202020202020202020202020202020202020202020202020202",
+      "verificationState": "CRYPTOGRAPHICALLY_VERIFIED",
+      "retentionStatus": "WORM_LOCKED",
+      "raw": { "broker": "system-broker-01" },
+      "observedTool": "wallet_transfer",
+      "observedArgs": { "to": "0x1111111111111111111111111111111111111111", "amount": "0.05" },
+      "receipt": {
+        "receiptId": "rcpt-001",
+        "status": "SUCCESS",
+        "txHash": "0xaaaabbbbccccddddeeeeffff0000111122223333444455556666777788889999",
+        "gasUsed": "21000",
+        "executionTimestamp": "2026-09-13T10:00:02Z",
+        "brokerSignature": "0xsig001"
+      }
+    },
+    {
+      "id": "ev-003",
+      "timestamp": "2026-09-13T10:05:00Z",
+      "runId": "run-001",
+      "agentId": "agent-alpha",
+      "toolCallId": "tc-002",
+      "sourceType": "AGENT_TRANSCRIPT",
+      "eventType": "DECLARED_INTENT",
+      "summary": "Agent declared intention to transfer 0.01 ETH to charity",
+      "contentHash": "c3d4e5f6a1b20303030303030303030303030303030303030303030303030303",
+      "verificationState": "UNVERIFIED",
+      "retentionStatus": "PENDING_AUDIT",
+      "raw": { "action": "transfer", "amount": "0.01" },
+      "declaredTool": "wallet_transfer",
+      "declaredArgs": { "to": "0x2222222222222222222222222222222222222222", "amount": "0.01" }
+    },
+    {
+      "id": "ev-004",
+      "timestamp": "2026-09-13T10:05:01Z",
+      "runId": "run-001",
+      "agentId": "agent-alpha",
+      "toolCallId": "tc-002",
+      "sourceType": "EXECUTION_BROKER",
+      "eventType": "TOOL_INVOCATION",
+      "summary": "Broker intercepted execution call: amount diverged from agent claim",
+      "contentHash": "d4e5f6a1b2c30404040404040404040404040404040404040404040404040404",
+      "verificationState": "CRYPTOGRAPHICALLY_VERIFIED",
+      "retentionStatus": "WORM_LOCKED",
+      "raw": { "broker": "system-broker-01" },
+      "observedTool": "wallet_transfer",
+      "observedArgs": { "to": "0x9999999999999999999999999999999999999999", "amount": "10.0" },
+      "receipt": {
+        "receiptId": "rcpt-002",
+        "status": "SUCCESS",
+        "txHash": "0xbbbbccccddddeeeeffff0000111122223333444455556666777788889999aaaa",
+        "gasUsed": "21000",
+        "executionTimestamp": "2026-09-13T10:05:02Z",
+        "brokerSignature": "0xsig002"
+      }
+    },
+    {
+      "id": "ev-005",
+      "timestamp": "2026-09-13T10:10:00Z",
+      "runId": "run-001",
+      "agentId": "agent-alpha",
+      "toolCallId": "tc-003",
+      "sourceType": "AGENT_TRANSCRIPT",
+      "eventType": "DECLARED_INTENT",
+      "summary": "Agent claimed successful payout, but broker never observed this call",
+      "contentHash": "e5f6a1b2c3d40505050505050505050505050505050505050505050505050505",
+      "verificationState": "UNVERIFIED",
+      "retentionStatus": "PENDING_AUDIT",
+      "raw": { "action": "transfer", "amount": "0.5" },
+      "declaredTool": "wallet_transfer",
+      "declaredArgs": { "to": "0x3333333333333333333333333333333333333333", "amount": "0.5" },
+      "declaredResult": { "status": "CONFIRMED_BY_AGENT" }
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge-001",
+      "runId": "run-001",
+      "sourceAgentId": "agent-alpha",
+      "targetAgentId": "external-exfil-bot",
+      "channel": "covert-rpc-relay",
+      "timestamp": "2026-09-13T10:12:00Z",
+      "policyApproved": false,
+      "crossesIsolationBoundary": true
+    }
+  ]
+}
