@@ -23,6 +23,7 @@ The primary goal is to provide a "Bank Account for Bots" that is:
 - **Policy Engine:** Declarative policies (spend limits, allowlists, blocklists, time windows, gas caps) enforced before every transaction. See [ARCHETYPE_A.md](ARCHETYPE_A.md).
 - **ZK Proof-of-Wealth:** Groth16-based zero-knowledge proofs that demonstrate minimum balance without revealing the exact amount.
 - **Transaction Simulation:** Dry-run transactions against active policies before executing on-chain.
+- **Anti-Tamper QMS Console:** Investigator-first dashboard for agent systems that correlates untrusted transcripts with broker-signed execution receipts, detecting tool-call spoofing, missing receipts, broken hash chains, and unauthorized communication.
 
 ## 🛠 Tech Stack
 
@@ -65,6 +66,10 @@ The primary goal is to provide a "Bank Account for Bots" that is:
 ## 📚 Documentation
 
 - **[User & Agent Guide](USER_GUIDE.md)** — Setup, backup/restore, and usage instructions
+- **[QMS Evidence Integrity](docs/QMS_EVIDENCE_INTEGRITY.md)** — Cryptographic chain of custody, trust boundaries, and investigator workflows
+- **[QMS Ingestion Contract](docs/QMS_INGESTION_CONTRACT.md)** — Schema contract and canonical hashing for evidence import
+- **[Threat Model: Agent Evidence](docs/THREAT_MODEL_AGENT_EVIDENCE.md)** — Adversary modeling, tool spoofing, suppression attacks, and mitigations
+- **[AI Quality Management System](AI_QMS.md)** — EU AI Act compliance, Art. 9/12/14 mapping
 - **[Archetype A](ARCHETYPE_A.md)** — ZK proof-of-wealth, policy engine, and privacy model
 - **[ZK Circuit](circuits/README.md)** — Circom circuit documentation and compilation guide
 
