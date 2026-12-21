@@ -1,0 +1,14 @@
+Agent Wallet (WalletAgent)
+Copyright 2026 Amerigo Di Maria
+
+1. Scope of Apache License 2.0
+The Apache License, Version 2.0 (see LICENSE) applies to all original source
+code, cryptographic wallet wrappers, policy enforcement engine logic, and
+protocol documentation authored for Agent Wallet.
+
+2. Exclusion of Third-Party Reference PDFs
+The third-party reference PDF documents stored in the repository root
+(`Demystifying the Crypto x AI Stack.pdf` and
+`F5A276CD-9278-4A98-B92C-B22989D9FE70.pdf`) are included solely as background
+research references. They remain the copyrighted property of their respective
+authors and publishers and are NOT licensed or sublicensed under Apache-2.0.
